@@ -1,9 +1,20 @@
 package com.cajapirotecnia.app;
-import android.content.*;import android.database.*;import android.database.sqlite.*;
+import android.content.*;import android.database.*;import android.database.sqlite.*;import java.util.*;
 public class Store extends SQLiteOpenHelper {
- Store(Context c){super(c,"caja.db",null,1);} public void onCreate(SQLiteDatabase d){d.execSQL("CREATE TABLE products(id INTEGER PRIMARY KEY AUTOINCREMENT,code TEXT UNIQUE NOT NULL,name TEXT NOT NULL,mode TEXT NOT NULL,piece REAL NOT NULL,pack REAL NOT NULL,photo TEXT)");d.execSQL("CREATE TABLE sales(id INTEGER PRIMARY KEY AUTOINCREMENT,created TEXT DEFAULT CURRENT_TIMESTAMP,seller TEXT NOT NULL,total REAL NOT NULL,synced INTEGER DEFAULT 0)");d.execSQL("CREATE TABLE sale_items(id INTEGER PRIMARY KEY AUTOINCREMENT,sale_id INTEGER,product_code TEXT,unit TEXT,price REAL)");}public void onUpgrade(SQLiteDatabase d,int a,int b){}
- String nextCode(){try(Cursor c=getReadableDatabase().rawQuery("SELECT COALESCE(MAX(id),0)+1 FROM products",null)){c.moveToFirst();return String.format(java.util.Locale.US,"P%04d",c.getInt(0));}}
- void product(String name,String mode,double piece,double pack,String photo){SQLiteDatabase d=getWritableDatabase();ContentValues v=new ContentValues();v.put("code",nextCode());v.put("name",name);v.put("mode",mode);v.put("piece",piece);v.put("pack",pack);v.put("photo",photo);d.insertOrThrow("products",null,v);}
- Cursor lookup(String q){return getReadableDatabase().rawQuery("SELECT code,name,mode,piece,pack,photo FROM products WHERE code=? OR name LIKE ? LIMIT 1",new String[]{q,"%"+q+"%"});}
- long sale(String seller,java.util.List<MainActivity.Item> items){SQLiteDatabase d=getWritableDatabase();d.beginTransaction();try{double total=0;for(MainActivity.Item i:items)total+=i.price;ContentValues s=new ContentValues();s.put("seller",seller);s.put("total",total);long id=d.insertOrThrow("sales",null,s);for(MainActivity.Item i:items){ContentValues v=new ContentValues();v.put("sale_id",id);v.put("product_code",i.code);v.put("unit",i.unit);v.put("price",i.price);d.insertOrThrow("sale_items",null,v);}d.setTransactionSuccessful();return id;}finally{d.endTransaction();}}
+ Store(Context c){super(c,"caja.db",null,2);}
+ @Override public void onCreate(SQLiteDatabase d){
+  d.execSQL("CREATE TABLE products(id INTEGER PRIMARY KEY AUTOINCREMENT,code TEXT UNIQUE NOT NULL,name TEXT NOT NULL,mode TEXT NOT NULL,piece REAL NOT NULL,pack REAL NOT NULL,photo TEXT)");
+  d.execSQL("CREATE TABLE sales(id INTEGER PRIMARY KEY AUTOINCREMENT,created TEXT DEFAULT CURRENT_TIMESTAMP,seller TEXT NOT NULL,total REAL NOT NULL,synced INTEGER DEFAULT 0,received REAL DEFAULT 0,change_amount REAL DEFAULT 0)");
+  d.execSQL("CREATE TABLE sale_items(id INTEGER PRIMARY KEY AUTOINCREMENT,sale_id INTEGER,product_code TEXT,unit TEXT,price REAL,qty INTEGER DEFAULT 1)");
+ }
+ @Override public void onUpgrade(SQLiteDatabase d,int old,int now){
+  if(old<2){d.execSQL("ALTER TABLE sales ADD COLUMN received REAL DEFAULT 0");d.execSQL("ALTER TABLE sales ADD COLUMN change_amount REAL DEFAULT 0");d.execSQL("ALTER TABLE sale_items ADD COLUMN qty INTEGER DEFAULT 1");}
+ }
+ String nextCode(){try(Cursor c=getReadableDatabase().rawQuery("SELECT COALESCE(MAX(id),0)+1 FROM products",null)){c.moveToFirst();return String.format(Locale.US,"P%04d",c.getLong(0));}}
+ String product(String name,String mode,double piece,double pack,String photo){String code=nextCode();ContentValues v=values(name,mode,piece,pack,photo);v.put("code",code);if(getWritableDatabase().insertOrThrow("products",null,v)<0)throw new IllegalStateException("No se guardó");return code;}
+ ContentValues values(String name,String mode,double piece,double pack,String photo){ContentValues v=new ContentValues();v.put("name",name);v.put("mode",mode);v.put("piece",piece);v.put("pack",pack);v.put("photo",photo);return v;}
+ void edit(String code,String name,String mode,double piece,double pack,String photo){if(getWritableDatabase().update("products",values(name,mode,piece,pack,photo),"code=?",new String[]{code})!=1)throw new IllegalStateException("No encontrado");}
+ Cursor lookup(String q){return getReadableDatabase().rawQuery("SELECT code,name,mode,piece,pack,photo FROM products WHERE code=? OR name LIKE ? ORDER BY id LIMIT 1",new String[]{q,"%"+q+"%"});}
+ Cursor all(){return getReadableDatabase().rawQuery("SELECT code,name,mode,piece,pack,photo FROM products ORDER BY id",null);}
+ long sale(String seller,List<MainActivity.Item> items,double received){SQLiteDatabase d=getWritableDatabase();d.beginTransaction();try{double total=0;for(MainActivity.Item i:items)total+=i.price*i.qty;if(received+0.000001<total)throw new IllegalArgumentException("Efectivo insuficiente");ContentValues s=new ContentValues();s.put("seller",seller);s.put("total",total);s.put("received",received);s.put("change_amount",received-total);long id=d.insertOrThrow("sales",null,s);for(MainActivity.Item i:items){ContentValues v=new ContentValues();v.put("sale_id",id);v.put("product_code",i.code);v.put("unit",i.unit);v.put("price",i.price);v.put("qty",i.qty);d.insertOrThrow("sale_items",null,v);}d.setTransactionSuccessful();return id;}finally{d.endTransaction();}}
 }
