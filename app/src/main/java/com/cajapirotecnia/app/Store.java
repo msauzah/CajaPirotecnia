@@ -19,3 +19,4 @@ public class Store extends SQLiteOpenHelper {
  long sale(String seller,List<MainActivity.Item> items,double received){SQLiteDatabase d=getWritableDatabase();d.beginTransaction();try{double total=0;for(MainActivity.Item i:items)total+=i.price*i.qty;if(received+0.000001<total)throw new IllegalArgumentException("Efectivo insuficiente");ContentValues s=new ContentValues();s.put("seller",seller);s.put("total",total);s.put("received",received);s.put("change_amount",received-total);long id=d.insertOrThrow("sales",null,s);for(MainActivity.Item i:items){ContentValues v=new ContentValues();v.put("sale_id",id);v.put("product_code",i.code);v.put("unit",i.unit);v.put("price",i.price);v.put("qty",i.qty);d.insertOrThrow("sale_items",null,v);}d.setTransactionSuccessful();return id;}finally{d.endTransaction();}}
 }
 
+
