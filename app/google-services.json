@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "649834438970",
+    "project_id": "cajapirotecnia",
+    "storage_bucket": "cajapirotecnia.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:649834438970:android:c97919c5694f9154bb3003",
+        "android_client_info": {
+          "package_name": "com.cajapirotecnia.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBWJh2LisFrzorfuVumK0OS_-Q16ijcg44"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
