@@ -1,4 +1,6 @@
 package com.cajapirotecnia.app;
+import com.google.zxing.integration.android.IntentIntegrator;
+import com.google.zxing.integration.android.IntentResult;
 import android.app.*;import android.os.*;import android.content.*;import android.database.Cursor;import android.graphics.*;import android.net.Uri;import android.provider.MediaStore;import android.view.*;import android.widget.*;import com.google.zxing.*;import com.google.zxing.common.BitMatrix;import com.journeyapps.barcodescanner.*;import java.util.*;
 public class MainActivity extends Activity {
  Store db;LinearLayout root;Spinner seller;EditText query;TextView result,cart,total;String currentCode,currentName,currentMode,currentPhoto;double currentPiece,currentPack;ArrayList<Item> items=new ArrayList<>();String photo="";
